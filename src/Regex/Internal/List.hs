@@ -133,45 +133,69 @@ someStringOfMin !cs = R.someMin (R.satisfy (`CS.member` cs))
 -----------------
 
 -- | Parse a decimal @Natural@.
--- Leading zeros are not accepted. Biased towards matching more.
+-- Biased towards matching more.
+--
+-- Leading zeros must be accepted separately if desired, e.g. using
+-- @many (char '0') *>@.
 naturalDec :: RE Char Natural
 naturalDec = RNum.mkNaturalDec digitRange
 
 -- | Parse a decimal @Integer@. Parse an optional sign, @\'-\'@ or @\'+\'@,
 -- followed by the given @RE@, followed by the absolute value of the integer.
--- Leading zeros are not accepted. Biased towards matching more.
+-- Biased towards matching more.
+--
+-- The @RE Char a@ allows one to accept leading zeros if desired, e.g.
+-- @many (char '0')@ allows any number of leading zeros and @pure ()@ disallows
+-- leading zeros.
 integerDec :: RE Char a -> RE Char Integer
 integerDec sep = RNum.mkSignedInteger minus plus (sep *> naturalDec)
 
 -- | Parse a hexadecimal @Natural@. Both uppercase @\'A\'..\'F\'@ and lowercase
 -- @\'a\'..\'f\'@ are accepted.
--- Leading zeros are not accepted. Biased towards matching more.
+-- Biased towards matching more.
+--
+-- Leading zeros must be accepted separately if desired, e.g. using
+-- @many (char '0') *>@.
 naturalHex :: RE Char Natural
 naturalHex = RNum.mkNaturalHex hexDigitRange
 
 -- | Parse a hexadecimal @Integer@. Parse an optional sign, @\'-\'@ or @\'+\'@,
 -- followed by the given @RE@, followed by the absolute value of the integer.
 -- Both uppercase @\'A\'..\'F\'@ and lowercase @\'a\'..\'f\'@ are accepted.
--- Leading zeros are not accepted. Biased towards matching more.
+-- Biased towards matching more.
+--
+-- The @RE Char a@ allows one to accept leading zeros if desired, e.g.
+-- @many (char '0')@ allows any number of leading zeros and @pure ()@ disallows
+-- leading zeros.
 integerHex :: RE Char a -> RE Char Integer
 integerHex sep = RNum.mkSignedInteger minus plus (sep *> naturalHex)
 
 -- | Parse a decimal @Word@ in the range @[low..high]@.
--- Leading zeros are not accepted. Biased towards matching more.
+-- Biased towards matching more.
+--
+-- Leading zeros must be accepted separately if desired, e.g. using
+-- @many (char '0') *>@.
 wordRangeDec :: (Word, Word) -> RE Char Word
 wordRangeDec lh = RNum.mkWordRangeDec digitRange lh
 
 -- | Parse a decimal @Int@ in the range @[low..high]@. Parse an optional sign,
 -- @\'-\'@ or @\'+\'@, followed by the given @RE@, followed by the absolute
 -- value of the integer.
--- Leading zeros are not accepted. Biased towards matching more.
+-- Biased towards matching more.
+--
+-- The @RE Char a@ allows one to accept leading zeros if desired, e.g.
+-- @many (char '0')@ allows any number of leading zeros and @pure ()@ disallows
+-- leading zeros.
 intRangeDec :: RE Char a -> (Int, Int) -> RE Char Int
 intRangeDec sep lh =
   RNum.mkSignedIntRange minus plus ((sep *>) . wordRangeDec) lh
 
 -- | Parse a hexadecimal @Word@ in the range @[low..high]@. Both uppercase
 -- @\'A\'..\'F\'@ and lowercase @\'a\'..\'f\'@ are accepted.
--- Leading zeros are not accepted. Biased towards matching more.
+-- Biased towards matching more.
+--
+-- Leading zeros must be accepted separately if desired, e.g. using
+-- @many (char '0') *>@.
 wordRangeHex :: (Word, Word) -> RE Char Word
 wordRangeHex lh = RNum.mkWordRangeHex hexDigitRange lh
 
@@ -179,7 +203,11 @@ wordRangeHex lh = RNum.mkWordRangeHex hexDigitRange lh
 -- sign, @\'-\'@ or @\'+\'@, followed by the given @RE@, followed by the
 -- absolute value of the integer.
 -- Both uppercase @\'A\'..\'F\'@ and lowercase @\'a\'..\'f\'@ are accepted.
--- Leading zeros are not accepted. Biased towards matching more.
+-- Biased towards matching more.
+--
+-- The @RE Char a@ allows one to accept leading zeros if desired, e.g.
+-- @many (char '0')@ allows any number of leading zeros and @pure ()@ disallows
+-- leading zeros.
 intRangeHex :: RE Char a -> (Int, Int) -> RE Char Int
 intRangeHex sep lh =
   RNum.mkSignedIntRange minus plus ((sep *>) . wordRangeHex) lh
@@ -297,6 +325,46 @@ withMatch = R.fmap' (\(WM cs x) -> (dToL cs, x)) . go
 --   use the compiled 'Parser'  with 'parse' as many times as required.
 -- * Alternately, partially apply this function to a @RE@ and use the function
 --   as many times as required.
+--
+-- ==== __Examples__
+--
+-- @
+-- import qualified Data.CharSet as CS
+--
+-- -- | A Cabal package ID
+-- -- https://cabal.readthedocs.io/en/stable/package-concepts.html#package-names-and-versions
+-- data PackageId = PackageId
+--    String  -- ^ Name
+--    [Word]  -- ^ Version
+--    deriving Show
+--
+-- packageId :: 'RE' Char PackageId
+-- packageId = PackageId \<$\> name \<* 'Regex.List.single' \'-\' \<*\> version
+--   where
+--     name = 'toMatch' (namePiece \`'Regex.List.sepBy1'\` 'Regex.List.single' \'-\')
+--     namePiece = manyAlphaNum *> 'oneOfChar' CS.asciiAlpha *> manyAlphaNum -- alphanumeric but not all digits
+--     manyAlphaNum = 'manyStringOf' (CS.asciiAlpha <> CS.digit)
+--     version = component \`'Regex.List.sepBy1'\` 'Regex.List.single' \'.\'
+--     component = 'wordRangeDec' (0, 999999999) -- at most 9 digits
+--
+-- parsePackageId :: String -> Maybe PackageId
+-- parsePackageId = reParse packageId
+-- @
+--
+-- >>> parsePackageId "foo-1.2.3" -- ok
+-- Just (PackageId "foo" [1,2,3])
+-- >>> parsePackageId "foo-" -- no version
+-- Nothing
+-- >>> parsePackageId "-1.2.3" -- no name
+-- Nothing
+-- >>> parsePackageId "foo-1.1234567890" -- number too big
+-- Nothing
+-- >>> parsePackageId "foo bar-1.2.3" -- name cannot have space
+-- Nothing
+-- >>> parsePackageId "foo-bar9-baz-0.3" -- ok
+-- Just (PackageId "foo-bar9-baz" [0,3])
+-- >>> parsePackageId "foo-9-baz-0.3" -- name piece cannot be all digits
+-- Nothing
 reParse :: RE c a -> [c] -> Maybe a
 reParse re = let !p = P.compile re in parse p
 {-# INLINE reParse #-}

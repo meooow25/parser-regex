@@ -1,6 +1,14 @@
 -- |
+-- A t'Data.CharSet.CharSet' is an efficient representation of a set of 'Char's.
+--
+-- @CharSet@s are accepted by some functions such as
+-- @Regex.Text.'Regex.Text.manyTextOf'@ and
+-- @Regex.Text.'Regex.List.manyStringOf'@.
+--
 -- It is recommended to import this module qualified to avoid name conflicts
 -- with functions from the Prelude.
+--
+-- == String literal syntax
 --
 -- On GHC 10.0 and above, the
 -- [@QualifiedStrings@](https://ghc.gitlab.haskell.org/ghc/doc/users_guide/exts/qualified_strings.html)
@@ -53,7 +61,7 @@ module Data.CharSet
   , CS.ranges
   , CS.fromString
 
-    -- * Available @CharSet@s
+    -- * Commonly used @CharSet@s
   , CS.empty
   , CSets.digit
   , CSets.word

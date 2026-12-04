@@ -19,7 +19,7 @@ import qualified Data.IntSet as IS
 -- | A unique ID. Must be >= 0.
 newtype Unique = Unique { unUnique :: Int }
 
--- | A set of 'Unique's.
+-- | A set of t'Unique's.
 
 -- The bitmask is a set for IDs 0..63 on 64-bit and 0..31 on 32-bit.
 -- Set operations on this are very fast and speed up the common case of small

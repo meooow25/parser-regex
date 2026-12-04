@@ -266,7 +266,8 @@ instance NFData1 Many where
 
 -- | Zero or one. Minimal, i.e. biased towards zero.
 --
--- @Use Control.Applicative.'optional'@ for the same but biased towards one.
+-- Use @Control.Applicative.'Control.Applicative.optional'@ for the same but
+-- biased towards one.
 optionalMin :: RE c a -> RE c (Maybe a)
 optionalMin re = pure Nothing <|> Just <$> re
 
