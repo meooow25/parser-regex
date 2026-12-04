@@ -1,5 +1,5 @@
 -- | This module offers regexes, combinators, and operations to work with the
--- 'Data.Text.Text' type from the @text@ package.
+-- t'Data.Text.Text' type from the @text@ package.
 --
 module Regex.Text
   (
@@ -7,6 +7,24 @@ module Regex.Text
     R.RE
   , T.TextToken
   , T.REText
+
+    -- * Compile and parse
+  , T.reParse
+  , P.Parser
+  , T.ParserText
+  , P.compile
+  , P.compileBounded
+  , T.parse
+  , T.parseSure
+
+    -- * Text operations
+  , T.find
+  , T.findAll
+  , T.splitOn
+  , T.replace
+  , T.replaceAll
+
+     -- * Basic @RE@s
   , T.token
   , T.satisfy
   , T.char
@@ -63,22 +81,6 @@ module Regex.Text
 
     -- * Combinators in @base@
     -- $combase
-
-    -- * Compile and parse
-  , T.reParse
-  , P.Parser
-  , T.ParserText
-  , P.compile
-  , P.compileBounded
-  , T.parse
-  , T.parseSure
-
-    -- * Text operations
-  , T.find
-  , T.findAll
-  , T.splitOn
-  , T.replace
-  , T.replaceAll
 
     -- * Additional information
 
@@ -188,7 +190,7 @@ import qualified Regex.Internal.Text as T
 --
 -- This behavior makes it impossible to distinguish between zero parses and
 -- infinite parses. To address this, an alternate combinator 'Regex.Text.manyr'
--- is provided. This parses into a 'Regex.Text.Many', a type that clearly
+-- is provided. This parses into a t'Regex.Text.Many', a type that clearly
 -- indicates if parsing succeeded without consuming input into an infinite list,
 -- or if it succeeded a finite number of times.
 --

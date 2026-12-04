@@ -186,7 +186,7 @@ import qualified Regex.Internal.Parser as P
 --
 -- This behavior makes it impossible to distinguish between zero parses and
 -- infinite parses. To address this, an alternate combinator 'Regex.List.manyr'
--- is provided. This parses into a 'Regex.List.Many', a type that clearly
+-- is provided. This parses into a t'Regex.List.Many', a type that clearly
 -- indicates if parsing succeeded without consuming input into an infinite list,
 -- or if it succeeded a finite number of times.
 --
