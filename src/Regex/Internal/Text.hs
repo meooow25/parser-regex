@@ -523,17 +523,17 @@ textTokenFoldr f = T.foldr (f . TextToken)
 --    [Word]  -- ^ Version
 --    deriving Show
 --
--- packageId :: 'REText' PackageId
--- packageId = PackageId \<$\> name \<* 'char' \'-\' \<*\> version
+-- packageIdRE :: 'REText' PackageId
+-- packageIdRE = PackageId \<$\> name \<* 'char' \'-\' \<*\> version
 --   where
 --     name = 'toMatch' (namePiece \`'Regex.Text.sepBy1'\` 'char' \'-\')
---     namePiece = manyAlphaNum *> 'oneOf' CS.asciiAlpha *> manyAlphaNum -- alphanumeric but not all digits
---     manyAlphaNum = 'manyTextOf' (CS.asciiAlpha <> CS.digit)
+--     namePiece = manyAlnum *> 'oneOf' CS.asciiAlpha *> manyAlnum -- alphanumeric but not all digits
+--     manyAlnum = 'manyTextOf' (CS.asciiAlpha <> CS.digit)
 --     version = component \`'Regex.Text.sepBy1'\` 'char' \'.\'
 --     component = 'wordRangeDec' (0, 999999999) -- at most 9 digits
 --
 -- parsePackageId :: Text -> Maybe PackageId
--- parsePackageId = reParse packageId
+-- parsePackageId = reParse packageIdRE
 -- @
 --
 -- >>> parsePackageId "base-4.22.1.0" -- ok

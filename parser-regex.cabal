@@ -1,6 +1,6 @@
 cabal-version:      2.4
 name:               parser-regex
-version:            0.3.0.0
+version:            0.3.1.0
 synopsis:           Regex based parsers
 homepage:           https://github.com/meooow25/parser-regex
 bug-reports:        https://github.com/meooow25/parser-regex/issues
@@ -31,7 +31,7 @@ tested-with:
   , GHC == 9.8.4
   , GHC == 9.10.3
   , GHC == 9.12.4
-  , GHC == 9.14.1
+  , GHC == 9.14.2
 
 source-repository head
     type:     git
@@ -64,7 +64,7 @@ library
         Regex.Internal.Num
 
     build-depends:
-        base >= 4.15 && < 5.0
+        base >= 4.15 && < 5
       , containers >= 0.6.4 && < 0.9
       , deepseq >= 1.4.5 && < 1.6
       , text >= 2.0.1 && < 2.2

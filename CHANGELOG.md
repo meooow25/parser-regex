@@ -1,3 +1,10 @@
+### 0.3.1.0 -- 2026-12-06
+
+* Support for creating `CharSet`s using the `QualifiedStrings` extension coming
+  in GHC 10.0
+* Update case mappings to Unicode 18.0.0 
+* Documentation improvements
+
 ### 0.3.0.0 -- 2025-04-19
 
 * Breaking changes—`Internal` modules only
