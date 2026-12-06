@@ -57,6 +57,13 @@ uriRE = URI
   <*> optional (R.char '?' *> R.manyTextOf (CS.not "#"))
   <*> optional (R.char '#' *> R.manyText)
 ```
+
+It is now much easier to follow, and is composed out of familiar
+[`Applicative`](https://hackage-content.haskell.org/package/base-4.22.1.0/docs/Control-Applicative.html#t:Applicative)
+and
+[`Alternative`](https://hackage-content.haskell.org/package/base-4.22.1.0/docs/Control-Applicative.html#t:Alternative)
+combinators.
+
 ```hs
 >>> R.reParse uriRE "https://github.com/meooow25/parser-regex?tab=readme-ov-file#parser-regex"
 Just (URI { scheme = Just "https"
@@ -66,10 +73,14 @@ Just (URI { scheme = Just "https"
           , fragment = Just "parser-regex" })
 ```
 
-### Parsing
+Notice that it parses into a `URI` directly. Unlike with regex patterns,
+parsing is not a two-step process of matching successfully and then building the
+result out of "submatches".
 
-Parsing is straightforward, even for tasks which may be impractical with
-submatch extraction typically offered by regex libraries.
+### More parsing
+
+Parsing is straightforward, even in cases where it would be impractical to
+try regex patterns and submatch extraction.
 
 ```hs
 import Control.Applicative ((<|>))
@@ -118,6 +129,9 @@ Just Orange
 >>> R.replaceAll re "locate selfish hotdog"
 "loCATe selFISH hotDOG"
 ```
+
+Notice that the replacement text is not fixed, it can be a transformation of the
+matched result.
 
 ### Parse any sequence
 
@@ -171,7 +185,12 @@ Already familiar with regex patterns? See the
 
 ## Alternatives
 
-### `regex-applicative`
+### Other regex libraries
+
+For a comparison of regex libraries, including benchmarks,
+[see here](https://github.com/meooow25/parser-regex/tree/master/bench).
+
+#### `regex-applicative`
 
 [`regex-applicative`](https://hackage.haskell.org/package/regex-applicative) is
 the primary inspiration for this library, and is similar in many ways.
@@ -180,36 +199,31 @@ the primary inspiration for this library, and is similar in many ways.
 the ideas of `regex-applicative`, though it does not aim to provide a superset
 of `regex-applicative`'s API.
 
-### Traditional regex libraries
-
-These libraries use regex patterns.
+#### Regex pattern libraries
 
 * [`regex-pcre`](https://hackage.haskell.org/package/regex-pcre)/[`regex-pcre-builtin`](https://hackage.haskell.org/package/regex-pcre-builtin)
 * [`regex-tdfa`](https://hackage.haskell.org/package/regex-tdfa)
 * [`pcre-light`](https://hackage.haskell.org/package/pcre-light)/[`pcre-heavy`](https://hackage.haskell.org/package/pcre-heavy)
 * [`pcre2`](https://hackage.haskell.org/package/pcre2)
 
-Consider using these if
+One of these libraries can be a better choice when the terseness or the
+established format of regex patterns is well-suited for the use case, e.g. for a
+user-supplied search string or a CLI argument.
 
-* The terseness of regex patterns is well-suited for your use case.
-* You need something very fast for typical use cases. `regex-pcre`,
-  `regex-pcre-builtin`, `pcre-light`, `pcre-heavy` are faster than
-  `parser-regex` for typical use cases, but there are trade-offs—such as losing
-  Unicode support and a risk of [ReDoS](https://en.wikipedia.org/wiki/ReDoS).
+`regex-pcre`, `regex-pcre-builtin`, `pcre-light`, `pcre-heavy` are also faster
+than `parser-regex` for typical use cases, but they do not have Unicode support
+and come with a risk of [ReDoS](https://en.wikipedia.org/wiki/ReDoS).
 
-Use `parser-regex` instead if
+Consider `parser-regex` instead if
 
 * You prefer parser combinators over regex patterns
 * You need more powerful parsing capabilities than just submatch extraction
 * You need to parse a sequence that is not supported by the above libraries
 
-For a detailed comparison of regex libraries,
-[see here](https://github.com/meooow25/parser-regex/tree/master/bench).
+### Non-regular parsing
 
-### Other options
-
-If you are not restricted to regexes, there are many other parsing libraries you
-may use, too many to list here. See the
+If you are not restricted to regular parsing, there are many other parsing
+libraries you may use, too many to list here. See the
 ["Parsing" category on Hackage](https://hackage.haskell.org/packages/#cat:Parsing)
 for a start.
 

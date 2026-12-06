@@ -235,6 +235,8 @@ unsafeChr = toEnum
 #endif
 
 -- | Alias of 'fromList', to work with the @QualifiedStrings@ extension.
+--
+-- @since 0.3.1.0
 fromString :: String -> CharSet
 fromString = fromList
 {-# INLINE fromString #-}

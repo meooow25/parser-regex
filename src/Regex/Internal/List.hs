@@ -338,17 +338,17 @@ withMatch = R.fmap' (\(WM cs x) -> (dToL cs, x)) . go
 --    [Word]  -- ^ Version
 --    deriving Show
 --
--- packageId :: 'RE' Char PackageId
--- packageId = PackageId \<$\> name \<* 'Regex.List.single' \'-\' \<*\> version
+-- packageIdRE :: 'RE' Char PackageId
+-- packageIdRE = PackageId \<$\> name \<* 'Regex.List.single' \'-\' \<*\> version
 --   where
 --     name = 'toMatch' (namePiece \`'Regex.List.sepBy1'\` 'Regex.List.single' \'-\')
---     namePiece = manyAlphaNum *> 'oneOfChar' CS.asciiAlpha *> manyAlphaNum -- alphanumeric but not all digits
---     manyAlphaNum = 'manyStringOf' (CS.asciiAlpha <> CS.digit)
+--     namePiece = manyAlnum *> 'oneOfChar' CS.asciiAlpha *> manyAlnum -- alphanumeric but not all digits
+--     manyAlnum = 'manyStringOf' (CS.asciiAlpha <> CS.digit)
 --     version = component \`'Regex.List.sepBy1'\` 'Regex.List.single' \'.\'
 --     component = 'wordRangeDec' (0, 999999999) -- at most 9 digits
 --
 -- parsePackageId :: String -> Maybe PackageId
--- parsePackageId = reParse packageId
+-- parsePackageId = reParse packageIdRE
 -- @
 --
 -- >>> parsePackageId "base-4.22.1.0" -- ok
