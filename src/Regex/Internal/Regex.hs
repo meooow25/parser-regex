@@ -82,10 +82,14 @@ import Regex.Internal.Solo (Solo, mkSolo)
 -- a \<*> empty = empty
 -- empty \<*> a = empty
 -- (a \<|> b) \<*> c = (a \<*> c) \<|> (b \<*> c)
--- a \<*> (b \<|> c) = (a \<*> b) \<|> (a \<*> c)
 -- @
 --
--- Note that, because of bias, it is /not true/ that @a \<|> b = b \<|> a@.
+-- The following laws /do not/ hold:
+--
+-- @
+-- a \<|> b = b \<|> a
+-- a \<*> (b \<|> c) = (a \<*> b) \<|> (a \<*> c)
+-- @
 --
 -- /Performance tip/: Prefer the smaller of equivalent regexes, i.e. prefer
 -- @(a \<|> b) \<*> c@ over @(a \<*> c) \<|> (b \<*> c)@.
