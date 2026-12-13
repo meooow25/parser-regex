@@ -79,6 +79,9 @@ module Regex.Text
   , R.chainl1
   , R.chainr1
 
+    -- * For @QualifiedStrings@
+  , T.fromString
+
     -- * Combinators in @base@
     -- $combase
 

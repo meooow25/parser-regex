@@ -59,7 +59,6 @@ module Data.CharSet
   , CS.notMember
   , CS.elems
   , CS.ranges
-  , CS.fromString
 
     -- * Commonly used @CharSet@s
   , CS.empty
@@ -70,6 +69,9 @@ module Data.CharSet
   , CSets.asciiAlpha
   , CSets.asciiUpper
   , CSets.asciiLower
+
+    -- * For @QualifiedStrings@
+  , CS.fromString
 
     -- * Testing
   , CS.valid

@@ -38,6 +38,8 @@ module Regex.Internal.List
   , splitOn
   , replace
   , replaceAll
+
+  , fromString
   ) where
 
 import Control.Applicative ((<|>), many, some)
@@ -61,6 +63,14 @@ import Regex.Internal.Solo (Solo, mkSolo, matchSolo)
 ------------------------
 
 -- | Parse the given list.
+--
+-- Alternately, on GHC 10.0 and above, the
+-- [@QualifiedStrings@](https://ghc.gitlab.haskell.org/ghc/doc/users_guide/exts/qualified_strings.html)
+-- extension can be used for string literals.
+--
+-- >>> {-# LANGUAGE QualifiedStrings #-}
+-- >>> import qualified Regex.List as Regex
+-- >>> r = Regex."hello" -- same as Regex.list "hello"
 list :: Eq c => [c] -> RE c [c]
 list xs = xs <$ foldr ((*>) . R.single) (pure ()) xs
 
@@ -127,6 +137,12 @@ manyStringOfMin !cs = R.manyMin (R.satisfy (`CS.member` cs))
 -- Minimal, i.e. biased towards matching less.
 someStringOfMin :: CharSet -> RE Char String
 someStringOfMin !cs = R.someMin (R.satisfy (`CS.member` cs))
+
+-- | Alias of 'list', to work with the @QualifiedStrings@ extension.
+--
+-- @since FIXME
+fromString :: String -> RE Char String
+fromString = list
 
 -----------------
 -- Numeric REs

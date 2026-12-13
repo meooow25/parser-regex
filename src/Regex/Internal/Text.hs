@@ -57,6 +57,8 @@ module Regex.Internal.Text
   , splitOn
   , replace
   , replaceAll
+
+  , fromString
   ) where
 
 import Control.Applicative ((<|>))
@@ -156,6 +158,14 @@ oneOf :: CharSet -> REText Char
 oneOf !cs = satisfy (`CS.member` cs)
 
 -- | Parse the given @Text@.
+--
+-- Alternately, on GHC 10.0 and above, the
+-- [@QualifiedStrings@](https://ghc.gitlab.haskell.org/ghc/doc/users_guide/exts/qualified_strings.html)
+-- extension can be used for string literals.
+--
+-- >>> {-# LANGUAGE QualifiedStrings #-}
+-- >>> import qualified Regex.Text as Regex
+-- >>> r = Regex."hello" -- same as Regex.text (Data.Text.pack "hello")
 text :: Text -> REText Text
 text t =
   t <$
@@ -261,6 +271,13 @@ someTextOfMin !cs =
 #else
   T.pack <$> R.someMin (satisfy (`CS.member` cs))
 #endif
+
+-- | Same as @text . Data.Text.pack@, to work with the @QualifiedStrings@
+-- extension.
+--
+-- @since FIXME
+fromString :: String -> REText Text
+fromString = text . T.pack
 
 -----------------
 -- Numeric REs
