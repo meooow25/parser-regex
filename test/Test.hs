@@ -18,10 +18,11 @@ import Numeric.Natural (Natural)
 import Data.Text (Text)
 import qualified Data.Text as T
 
+import Test.QuickCheck (Arbitrary(arbitrary, shrink), Property, Gen, (===))
 import qualified Test.QuickCheck as Q
 import Test.Tasty (TestTree, defaultMain, localOption, testGroup)
 import Test.Tasty.HUnit ((@?=), testCase, assertBool, assertFailure)
-import Test.Tasty.QuickCheck
+import Test.Tasty.QuickCheck (QuickCheckTests(..), testProperty)
 import Test.QuickCheck.Classes.Base (Laws(..))
 import qualified Test.QuickCheck.Classes.Base as Laws
 import Test.QuickCheck.Poly (A, OrdA)
@@ -95,8 +96,8 @@ textReTests = testGroup "Text RE"
     , testPM "ǳnuts, ǲNuts, ok" (RT.textIgnoreCase "ǳnuts") "ǲNuts" (Just "ǲNuts")
     , testPM ":)" (RT.textIgnoreCase ":)") ":)" (Just ":)")
     , testProperty "random theta" $
-      let gt = T.pack <$> listOf (elements "θϴϑΘ") in
-      forAll ((,) <$> gt <*> gt) $ \(t1,t2) ->
+      let gt = T.pack <$> Q.listOf (Q.elements "θϴϑΘ") in
+      Q.forAll ((,) <$> gt <*> gt) $ \(t1,t2) ->
         RT.reParse (RT.textIgnoreCase t1 <* RT.manyText) t2 ===
         if T.length t1 <= T.length t2 then Just (T.take (T.length t1) t2) else Nothing
     ]
@@ -159,28 +160,28 @@ textReTests = testGroup "Text RE"
       ]
   , testGroup "manyTextOf"
     [ testProperty "random" $
-      forAll zeroOneText $ \t ->
+      Q.forAll zeroOneText $ \t ->
         RT.reParse (RT.manyTextOf "0") t ===
         if T.all (=='0') t then Just t else Nothing
     , testPM "bias" (RT.manyTextOf "0" <* RT.manyText) "0000" (Just "0000")
     ]
   , testGroup "someTextOf"
     [ testProperty "random" $
-      forAll zeroOneText $ \t ->
+      Q.forAll zeroOneText $ \t ->
         RT.reParse (RT.someTextOf "0") t ===
         if not (T.null t) && T.all (=='0') t then Just t else Nothing
     , testPM "bias" (RT.someTextOf "0" <* RT.manyText) "0000" (Just "0000")
     ]
   , testGroup "manyTextOfMin"
     [ testProperty "random" $
-      forAll zeroOneText $ \t ->
+      Q.forAll zeroOneText $ \t ->
         RT.reParse (RT.manyTextOfMin "0") t ===
         if T.all (=='0') t then Just t else Nothing
     , testPM "bias" (RT.manyTextOfMin "0" <* RT.manyText) "0000" (Just "")
     ]
   , testGroup "someTextOfMin"
     [ testProperty "random" $
-      forAll zeroOneText $ \t ->
+      Q.forAll zeroOneText $ \t ->
         RT.reParse (RT.someTextOfMin "0") t ===
         if not (T.null t) && T.all (=='0') t then Just t else Nothing
     , testPM "bias" (RT.someTextOfMin "0" <* RT.manyText) "0000" (Just "0")
@@ -227,8 +228,8 @@ listReTests = testGroup "List RE"
     , testLPM "ǳnuts, ǲNuts, ok" (RL.stringIgnoreCase "ǳnuts") "ǲNuts" (Just "ǲNuts")
     , testLPM ":)" (RL.stringIgnoreCase ":)") ":)" (Just ":)")
     , testProperty "random theta" $
-      let gt = listOf (elements "θϴϑΘ") in
-      forAll ((,) <$> gt <*> gt) $ \(t1,t2) ->
+      let gt = Q.listOf (Q.elements "θϴϑΘ") in
+      Q.forAll ((,) <$> gt <*> gt) $ \(t1,t2) ->
         RL.reParse (RL.stringIgnoreCase t1 <* RL.manyList) t2 ===
         if length t1 <= length t2 then Just (take (length t1) t2) else Nothing
     ]
@@ -291,28 +292,28 @@ listReTests = testGroup "List RE"
       ]
   , testGroup "manyListOf"
     [ testProperty "random" $
-      forAll zeroOneString $ \t ->
+      Q.forAll zeroOneString $ \t ->
         RL.reParse (RL.manyStringOf "0") t ===
         if all (=='0') t then Just t else Nothing
     , testLPM "bias" (RL.manyStringOf "0" <* RL.manyList) "0000" (Just "0000")
     ]
   , testGroup "someListOf"
     [ testProperty "random" $
-      forAll zeroOneString $ \t ->
+      Q.forAll zeroOneString $ \t ->
         RL.reParse (RL.someStringOf "0") t ===
         if not (null t) && all (=='0') t then Just t else Nothing
     , testLPM "bias" (RL.someStringOf "0" <* RL.manyList) "0000" (Just "0000")
     ]
   , testGroup "manyListOfMin"
     [ testProperty "random" $
-      forAll zeroOneString $ \t ->
+      Q.forAll zeroOneString $ \t ->
         RL.reParse (RL.manyStringOfMin "0") t ===
         if all (=='0') t then Just t else Nothing
     , testLPM "bias" (RL.manyStringOfMin "0" <* RL.manyList) "0000" (Just "")
     ]
   , testGroup "someListOfMin"
     [ testProperty "random" $
-      forAll zeroOneString $ \t ->
+      Q.forAll zeroOneString $ \t ->
         RL.reParse (RL.someStringOfMin "0") t ===
         if not (null t) && all (=='0') t then Just t else Nothing
     , testLPM "bias" (RL.someStringOfMin "0" <* RL.manyList) "0000" (Just "0")
@@ -339,12 +340,12 @@ textNumericTests = testGroup "Text numeric"
     , testPM "18446744073709551615, ok" RT.naturalDec "18446744073709551615" (Just 18446744073709551615)
     , testPM "18446744073709551616, ok" RT.naturalDec "18446744073709551616" (Just 18446744073709551616)
     , testProperty "random dec" $
-      forAll decText $ \t ->
+      Q.forAll decText $ \t ->
         RT.reParse RT.naturalDec t === Just (read (T.unpack t))
     , testProperty "random" $
-      forAll abDecText $ \t ->
+      Q.forAll abDecText $ \t ->
         let ex = parseDecNoLz (T.unpack t)
-        in classify (isJust ex) "ok" $
+        in Q.classify (isJust ex) "ok" $
           RT.reParse RT.naturalDec t === ex
     ]
   , testGroup "integerDec"
@@ -361,9 +362,9 @@ textNumericTests = testGroup "Text numeric"
     , testPM "lz, +001, ok" (RT.integerDec (many (RT.char '0'))) "+001" (Just 1)
     , testPM "lz, -001, ok" (RT.integerDec (many (RT.char '0'))) "-001" (Just (-1))
     , testProperty "random" $
-      forAll (Ap.liftA2 (<>) (elements ["-","+",""]) abDecText) $ \t ->
+      Q.forAll (Ap.liftA2 (<>) (Q.elements ["-","+",""]) abDecText) $ \t ->
         let ex = parseInteger parseDecNoLz (T.unpack t)
-        in classify (isJust ex) "ok" $
+        in Q.classify (isJust ex) "ok" $
           RT.reParse (RT.integerDec (pure ())) t === ex
     ]
   , testGroup "naturalHex"
@@ -381,12 +382,12 @@ textNumericTests = testGroup "Text numeric"
     , testPM "ffffffffffffffff, ok" RT.naturalHex "ffffffffffffffff" (Just 0xffffffffffffffff)
     , testPM "10000000000000000, ok" RT.naturalHex "10000000000000000" (Just 0x10000000000000000)
     , testProperty "random hex" $
-      forAll hexText $ \t ->
+      Q.forAll hexText $ \t ->
         RT.reParse RT.naturalHex t === Just (read ("0x" ++ T.unpack t))
     , testProperty "random" $
-      forAll pqHexText $ \t ->
+      Q.forAll pqHexText $ \t ->
         let ex = parseHexNoLz (T.unpack t)
-        in classify (isJust ex) "ok" $
+        in Q.classify (isJust ex) "ok" $
           RT.reParse RT.naturalHex t === ex
     ]
   , testGroup "integerHex"
@@ -403,9 +404,9 @@ textNumericTests = testGroup "Text numeric"
     , testPM "lz, +001, ok" (RT.integerHex (many (RT.char '0'))) "+001" (Just 1)
     , testPM "lz, -001, ok" (RT.integerHex (many (RT.char '0'))) "-001" (Just (-1))
     , testProperty "random" $
-      forAll (Ap.liftA2 (<>) (elements ["-","+",""]) pqHexText) $ \t ->
+      Q.forAll (Ap.liftA2 (<>) (Q.elements ["-","+",""]) pqHexText) $ \t ->
         let ex = parseInteger parseHexNoLz (T.unpack t)
-        in classify (isJust ex) "ok" $
+        in Q.classify (isJust ex) "ok" $
           RT.reParse (RT.integerHex (pure ())) t === ex
     ]
   , testGroup "wordRangeDec"
@@ -438,26 +439,26 @@ textNumericTests = testGroup "Text numeric"
       , let re = RT.wordRangeDec (1,1000) in
         testPM "(1,1000) 1111, (111,1)" (Ap.liftA2 (,) re re) "1111" (Just (111,1))
       ]
-    , testProperty "any word" $ \(Large n) ->
+    , testProperty "any word" $ \(Q.Large n) ->
         RT.reParse (RT.wordRangeDec (minBound,maxBound)) (T.pack (show n)) ===
         Just n
     , testGroup "random dec" $
       let f low high n =
             let ex = inRange n (low,high) in
-            classify ex "inRange" $
+            Q.classify ex "inRange" $
               RT.reParse (RT.wordRangeDec (low,high)) (T.pack (show n)) ===
               if ex then Just n else Nothing
       in
       [ testProperty "small" f
-      , testProperty "large" $ \(Large low) (Large high) (Large n) -> f low high n
+      , testProperty "large" $ \(Q.Large low) (Q.Large high) (Q.Large n) -> f low high n
       ]
     , testProperty "random" $ \low high ->
-        forAll abDecText $ \t ->
+        Q.forAll abDecText $ \t ->
           let ex = do
                 x <- parseDecNoLz (T.unpack t)
                 guard $ fromIntegral low <= x && x <= fromIntegral high
                 pure $ fromIntegral x
-          in classify (isJust ex) "ok" $
+          in Q.classify (isJust ex) "ok" $
             RT.reParse (RT.wordRangeDec (low,high)) t === ex
     ]
   , testGroup "intRangeDec"
@@ -497,25 +498,25 @@ textNumericTests = testGroup "Text numeric"
              (RT.intRangeDec (pure ()) (minBound,minBound))
              (T.pack (show (minBound + 1 :: Int)))
              Nothing
-    , testProperty "any int" $ \(Large n) ->
+    , testProperty "any int" $ \(Q.Large n) ->
         RT.reParse (RT.intRangeDec (pure ()) (minBound,maxBound)) (T.pack (show n)) === Just n
     , testGroup "random dec" $
-      let f low high n = forAll (showIntDecExtraSign n) $ \nstr ->
+      let f low high n = Q.forAll (showIntDecExtraSign n) $ \nstr ->
             let ex = inRange n (low,high) in
-            classify ex "inRange" $
+            Q.classify ex "inRange" $
               RT.reParse (RT.intRangeDec (pure ()) (low,high)) (T.pack nstr) ===
               if ex then Just n else Nothing
       in
       [ testProperty "small" f
-      , testProperty "large" $ \(Large low) (Large high) (Large n) -> f low high n
+      , testProperty "large" $ \(Q.Large low) (Q.Large high) (Q.Large n) -> f low high n
       ]
     , testProperty "random" $ \low high ->
-        forAll (Ap.liftA2 (<>) (elements ["-","+",""]) abDecText) $ \t ->
+        Q.forAll (Ap.liftA2 (<>) (Q.elements ["-","+",""]) abDecText) $ \t ->
           let ex = do
                 x <- parseInteger parseDecNoLz (T.unpack t)
                 guard $ fromIntegral low <= x && x <= fromIntegral high
                 pure $ fromIntegral x
-          in classify (isJust ex) "ok" $
+          in Q.classify (isJust ex) "ok" $
             RT.reParse (RT.intRangeDec (pure ()) (low,high)) t === ex
     ]
   , testGroup "wordRangeHex"
@@ -548,26 +549,26 @@ textNumericTests = testGroup "Text numeric"
       , let re = RT.wordRangeHex (0x1,0x1000) in
         testPM "(1,1000) 1111, (111,1)" (Ap.liftA2 (,) re re) "1111" (Just (0x111,0x1))
       ]
-    , testProperty "any word" $ \(Large n) ->
+    , testProperty "any word" $ \(Q.Large n) ->
         RT.reParse (RT.wordRangeHex (minBound,maxBound)) (T.pack (showHex n)) ===
         Just n
     , testGroup "random hex" $
       let f low high n =
             let ex = inRange n (low,high) in
-            classify ex "inRange" $
+            Q.classify ex "inRange" $
               RT.reParse (RT.wordRangeHex (low,high)) (T.pack (showHex n)) ===
               if ex then Just n else Nothing
       in
       [ testProperty "small" f
-      , testProperty "large" $ \(Large low) (Large high) (Large n) -> f low high n
+      , testProperty "large" $ \(Q.Large low) (Q.Large high) (Q.Large n) -> f low high n
       ]
     , testProperty "random" $ \low high ->
-        forAll pqHexText $ \t ->
+        Q.forAll pqHexText $ \t ->
           let ex = do
                 x <- parseHexNoLz (T.unpack t)
                 guard $ fromIntegral low <= x && x <= fromIntegral high
                 pure $ fromIntegral x
-          in classify (isJust ex) "ok" $
+          in Q.classify (isJust ex) "ok" $
             RT.reParse (RT.wordRangeHex (low,high)) t === ex
     ]
   , testGroup "intRangeHex"
@@ -607,25 +608,25 @@ textNumericTests = testGroup "Text numeric"
              (RT.intRangeHex (pure ()) (minBound,minBound))
              (T.pack (showHex (minBound + 1 :: Int)))
              Nothing
-    , testProperty "any int" $ \(Large n) ->
+    , testProperty "any int" $ \(Q.Large n) ->
         RT.reParse (RT.intRangeHex (pure ()) (minBound,maxBound)) (T.pack (showHex n)) === Just n
     , testGroup "random hex" $
-      let f low high n = forAll (showIntHexExtraSign n) $ \nstr ->
+      let f low high n = Q.forAll (showIntHexExtraSign n) $ \nstr ->
             let ex = inRange n (low,high) in
-            classify ex "inRange" $
+            Q.classify ex "inRange" $
               RT.reParse (RT.intRangeHex (pure ()) (low,high)) (T.pack nstr) ===
               if ex then Just n else Nothing
       in
       [ testProperty "small" f
-      , testProperty "large" $ \(Large low) (Large high) (Large n) -> f low high n
+      , testProperty "large" $ \(Q.Large low) (Q.Large high) (Q.Large n) -> f low high n
       ]
     , testProperty "random" $ \low high ->
-        forAll (Ap.liftA2 (<>) (elements ["-","+",""]) pqHexText) $ \t ->
+        Q.forAll (Ap.liftA2 (<>) (Q.elements ["-","+",""]) pqHexText) $ \t ->
           let ex = do
                 x <- parseInteger parseHexNoLz (T.unpack t)
                 guard $ fromIntegral low <= x && x <= fromIntegral high
                 pure $ fromIntegral x
-          in classify (isJust ex) "ok" $
+          in Q.classify (isJust ex) "ok" $
             RT.reParse (RT.intRangeHex (pure ()) (low,high)) t === ex
     ]
   , testGroup "wordDecN"
@@ -639,16 +640,17 @@ textNumericTests = testGroup "Text numeric"
       testPM "(maxBound+1) fail" (RT.wordDecN (T.length t)) t Nothing
     , testPM "<29 0, 1 1> ok" (RT.wordDecN 30) (T.replicate 29 "0" <> "1") (Just 1)
     , testProperty "random dec" $ \n ->
-        forAll (let d = elements decDigits
-                in frequency [(3, vectorOf n d), (1, listOf d)]) $ \s ->
+        Q.forAll
+          (let d = Q.elements decDigits
+           in Q.frequency [(3, Q.vectorOf n d), (1, Q.listOf d)]) $ \s ->
           let ok = n > 0
                 && length s == n
                 && (read s :: Integer) < fromIntegral (maxBound :: Word)
-          in classify ok "ok" $
+          in Q.classify ok "ok" $
             RT.reParse (RT.wordDecN n) (T.pack s) ===
             if ok then Just (read s) else Nothing
     , testProperty "random" $ \n ->
-        forAll abDecText $ \t ->
+        Q.forAll abDecText $ \t ->
           let ex = do
                 guard $ n > 0 && T.length t == n
                 x <- if T.all (=='0') t
@@ -656,7 +658,7 @@ textNumericTests = testGroup "Text numeric"
                      else parseDecNoLz $ dropWhile (=='0') $ T.unpack t
                 guard $ x <= fromIntegral (maxBound :: Word)
                 pure $ fromIntegral x
-          in classify (isJust ex) "ok" $
+          in Q.classify (isJust ex) "ok" $
             RT.reParse (RT.wordDecN n) t === ex
     ]
   , testGroup "wordHexN"
@@ -670,17 +672,18 @@ textNumericTests = testGroup "Text numeric"
       testPM "(maxBound+1) fail" (RT.wordHexN (T.length t)) t Nothing
     , testPM "<29 0, 1 1> ok" (RT.wordHexN 30) (T.replicate 29 "0" <> "1") (Just 1)
     , testProperty "random hex" $ \n ->
-        forAll (let d = elements hexDigits
-                in frequency [(3, vectorOf n d), (1, listOf d)]) $ \s ->
+        Q.forAll
+          (let d = Q.elements hexDigits
+           in Q.frequency [(3, Q.vectorOf n d), (1, Q.listOf d)]) $ \s ->
           let ok = n > 0
                 && length s == n
                 && (read ("0x" ++ s) :: Integer) < fromIntegral (maxBound :: Word)
           in
-          classify ok "ok" $
+          Q.classify ok "ok" $
             RT.reParse (RT.wordHexN n) (T.pack s) ===
             if ok then Just (read ("0x" ++ s)) else Nothing
     , testProperty "random" $ \n ->
-        forAll pqHexText $ \t ->
+        Q.forAll pqHexText $ \t ->
           let ex = do
                 guard $ n > 0 && T.length t == n
                 x <- if T.all (=='0') t
@@ -688,7 +691,7 @@ textNumericTests = testGroup "Text numeric"
                      else parseHexNoLz $ dropWhile (=='0') $ T.unpack t
                 guard $ x <= fromIntegral (maxBound :: Word)
                 pure $ fromIntegral x
-          in classify (isJust ex) "ok" $
+          in Q.classify (isJust ex) "ok" $
             RT.reParse (RT.wordHexN n) t === ex
     ]
   ]
@@ -708,12 +711,12 @@ stringNumericTests = testGroup "Text numeric"
     , testLPM "18446744073709551615, ok" RL.naturalDec "18446744073709551615" (Just 18446744073709551615)
     , testLPM "18446744073709551616, ok" RL.naturalDec "18446744073709551616" (Just 18446744073709551616)
     , testProperty "random dec" $
-      forAll decString $ \t ->
+      Q.forAll decString $ \t ->
         RL.reParse RL.naturalDec t === Just (read t)
     , testProperty "random" $
-      forAll abDecString $ \t ->
+      Q.forAll abDecString $ \t ->
         let ex = parseDecNoLz t
-        in classify (isJust ex) "ok" $
+        in Q.classify (isJust ex) "ok" $
           RL.reParse RL.naturalDec t === ex
     ]
   , testGroup "integerDec"
@@ -730,9 +733,9 @@ stringNumericTests = testGroup "Text numeric"
     , testLPM "lz, +001, ok" (RL.integerDec (many (RL.single '0'))) "+001" (Just 1)
     , testLPM "lz, -001, ok" (RL.integerDec (many (RL.single '0'))) "-001" (Just (-1))
     , testProperty "random" $
-      forAll (Ap.liftA2 (<>) (elements ["-","+",""]) abDecString) $ \t ->
+      Q.forAll (Ap.liftA2 (<>) (Q.elements ["-","+",""]) abDecString) $ \t ->
         let ex = parseInteger parseDecNoLz t
-        in classify (isJust ex) "ok" $
+        in Q.classify (isJust ex) "ok" $
           RL.reParse (RL.integerDec (pure ())) t === ex
     ]
   , testGroup "naturalHex"
@@ -750,12 +753,12 @@ stringNumericTests = testGroup "Text numeric"
     , testLPM "ffffffffffffffff, ok" RL.naturalHex "ffffffffffffffff" (Just 0xffffffffffffffff)
     , testLPM "10000000000000000, ok" RL.naturalHex "10000000000000000" (Just 0x10000000000000000)
     , testProperty "random hex" $
-      forAll hexString $ \t ->
+      Q.forAll hexString $ \t ->
         RL.reParse RL.naturalHex t === Just (read ("0x" ++ t))
     , testProperty "random" $
-      forAll pqHexString $ \t ->
+      Q.forAll pqHexString $ \t ->
         let ex = parseHexNoLz t
-        in classify (isJust ex) "ok" $
+        in Q.classify (isJust ex) "ok" $
           RL.reParse RL.naturalHex t === ex
     ]
   , testGroup "integerHex"
@@ -772,9 +775,9 @@ stringNumericTests = testGroup "Text numeric"
     , testLPM "lz, +001, ok" (RL.integerHex (many (RL.single '0'))) "+001" (Just 1)
     , testLPM "lz, -001, ok" (RL.integerHex (many (RL.single '0'))) "-001" (Just (-1))
     , testProperty "random" $
-      forAll (Ap.liftA2 (<>) (elements ["-","+",""]) pqHexString) $ \t ->
+      Q.forAll (Ap.liftA2 (<>) (Q.elements ["-","+",""]) pqHexString) $ \t ->
         let ex = parseInteger parseHexNoLz t
-        in classify (isJust ex) "ok" $
+        in Q.classify (isJust ex) "ok" $
           RL.reParse (RL.integerHex (pure ())) t === ex
     ]
   , testGroup "wordRangeDec"
@@ -807,26 +810,26 @@ stringNumericTests = testGroup "Text numeric"
       , let re = RL.wordRangeDec (1,1000) in
         testLPM "(1,1000) 1111, (111,1)" (Ap.liftA2 (,) re re) "1111" (Just (111,1))
       ]
-    , testProperty "any word" $ \(Large n) ->
+    , testProperty "any word" $ \(Q.Large n) ->
         RL.reParse (RL.wordRangeDec (minBound,maxBound)) (show n) ===
         Just n
     , testGroup "random dec" $
       let f low high n =
             let ex = inRange n (low,high) in
-            classify ex "inRange" $
+            Q.classify ex "inRange" $
               RL.reParse (RL.wordRangeDec (low,high)) (show n) ===
               if ex then Just n else Nothing
       in
       [ testProperty "small" f
-      , testProperty "large" $ \(Large low) (Large high) (Large n) -> f low high n
+      , testProperty "large" $ \(Q.Large low) (Q.Large high) (Q.Large n) -> f low high n
       ]
     , testProperty "random" $ \low high ->
-        forAll abDecString $ \t ->
+        Q.forAll abDecString $ \t ->
           let ex = do
                 x <- parseDecNoLz t
                 guard $ fromIntegral low <= x && x <= fromIntegral high
                 pure $ fromIntegral x
-          in classify (isJust ex) "ok" $
+          in Q.classify (isJust ex) "ok" $
             RL.reParse (RL.wordRangeDec (low,high)) t === ex
     ]
   , testGroup "intRangeDec"
@@ -866,25 +869,25 @@ stringNumericTests = testGroup "Text numeric"
              (RL.intRangeDec (pure ()) (minBound,minBound))
              (show (minBound + 1 :: Int))
              Nothing
-    , testProperty "any int" $ \(Large n) ->
+    , testProperty "any int" $ \(Q.Large n) ->
         RL.reParse (RL.intRangeDec (pure ()) (minBound,maxBound)) (show n) === Just n
     , testGroup "random dec" $
-      let f low high n = forAll (showIntDecExtraSign n) $ \nstr ->
+      let f low high n = Q.forAll (showIntDecExtraSign n) $ \nstr ->
             let ex = inRange n (low,high) in
-            classify ex "inRange" $
+            Q.classify ex "inRange" $
               RL.reParse (RL.intRangeDec (pure ()) (low,high)) nstr ===
               if ex then Just n else Nothing
       in
       [ testProperty "small" f
-      , testProperty "large" $ \(Large low) (Large high) (Large n) -> f low high n
+      , testProperty "large" $ \(Q.Large low) (Q.Large high) (Q.Large n) -> f low high n
       ]
     , testProperty "random" $ \low high ->
-        forAll (Ap.liftA2 (<>) (elements ["-","+",""]) abDecString) $ \t ->
+        Q.forAll (Ap.liftA2 (<>) (Q.elements ["-","+",""]) abDecString) $ \t ->
           let ex = do
                 x <- parseInteger parseDecNoLz t
                 guard $ fromIntegral low <= x && x <= fromIntegral high
                 pure $ fromIntegral x
-          in classify (isJust ex) "ok" $
+          in Q.classify (isJust ex) "ok" $
             RL.reParse (RL.intRangeDec (pure ()) (low,high)) t === ex
     ]
   , testGroup "wordRangeHex"
@@ -917,26 +920,26 @@ stringNumericTests = testGroup "Text numeric"
       , let re = RL.wordRangeHex (0x1,0x1000) in
         testLPM "(1,1000) 1111, (111,1)" (Ap.liftA2 (,) re re) "1111" (Just (0x111,0x1))
       ]
-    , testProperty "any word" $ \(Large n) ->
+    , testProperty "any word" $ \(Q.Large n) ->
         RL.reParse (RL.wordRangeHex (minBound,maxBound)) (showHex n) ===
         Just n
     , testGroup "random hex" $
       let f low high n =
             let ex = inRange n (low,high) in
-            classify ex "inRange" $
+            Q.classify ex "inRange" $
               RL.reParse (RL.wordRangeHex (low,high)) (showHex n) ===
               if ex then Just n else Nothing
       in
       [ testProperty "small" f
-      , testProperty "large" $ \(Large low) (Large high) (Large n) -> f low high n
+      , testProperty "large" $ \(Q.Large low) (Q.Large high) (Q.Large n) -> f low high n
       ]
     , testProperty "random" $ \low high ->
-        forAll pqHexString $ \t ->
+        Q.forAll pqHexString $ \t ->
           let ex = do
                 x <- parseHexNoLz t
                 guard $ fromIntegral low <= x && x <= fromIntegral high
                 pure $ fromIntegral x
-          in classify (isJust ex) "ok" $
+          in Q.classify (isJust ex) "ok" $
             RL.reParse (RL.wordRangeHex (low,high)) t === ex
     ]
   , testGroup "intRangeHex"
@@ -976,25 +979,25 @@ stringNumericTests = testGroup "Text numeric"
              (RL.intRangeHex (pure ()) (minBound,minBound))
              (showHex (minBound + 1 :: Int))
              Nothing
-    , testProperty "any int" $ \(Large n) ->
+    , testProperty "any int" $ \(Q.Large n) ->
         RL.reParse (RL.intRangeHex (pure ()) (minBound,maxBound)) (showHex n) === Just n
     , testGroup "random hex" $
-      let f low high n = forAll (showIntHexExtraSign n) $ \nstr ->
+      let f low high n = Q.forAll (showIntHexExtraSign n) $ \nstr ->
             let ex = inRange n (low,high) in
-            classify ex "inRange" $
+            Q.classify ex "inRange" $
               RL.reParse (RL.intRangeHex (pure ()) (low,high)) nstr ===
               if ex then Just n else Nothing
       in
       [ testProperty "small" f
-      , testProperty "large" $ \(Large low) (Large high) (Large n) -> f low high n
+      , testProperty "large" $ \(Q.Large low) (Q.Large high) (Q.Large n) -> f low high n
       ]
     , testProperty "random" $ \low high ->
-        forAll (Ap.liftA2 (<>) (elements ["-","+",""]) pqHexString) $ \t ->
+        Q.forAll (Ap.liftA2 (<>) (Q.elements ["-","+",""]) pqHexString) $ \t ->
           let ex = do
                 x <- parseInteger parseHexNoLz t
                 guard $ fromIntegral low <= x && x <= fromIntegral high
                 pure $ fromIntegral x
-          in classify (isJust ex) "ok" $
+          in Q.classify (isJust ex) "ok" $
             RL.reParse (RL.intRangeHex (pure ()) (low,high)) t === ex
     ]
   , testGroup "wordDecN"
@@ -1008,16 +1011,17 @@ stringNumericTests = testGroup "Text numeric"
       testLPM "(maxBound+1) fail" (RL.wordDecN (length t)) t Nothing
     , testLPM "<29 0, 1 1> ok" (RL.wordDecN 30) (replicate 29 '0' <> "1") (Just 1)
     , testProperty "random dec" $ \n ->
-        forAll (let d = elements decDigits
-                in frequency [(3, vectorOf n d), (1, listOf d)]) $ \s ->
+        Q.forAll
+          (let d = Q.elements decDigits
+           in Q.frequency [(3, Q.vectorOf n d), (1, Q.listOf d)]) $ \s ->
           let ok = n > 0
                 && length s == n
                 && (read s :: Integer) < fromIntegral (maxBound :: Word)
-          in classify ok "ok" $
+          in Q.classify ok "ok" $
             RL.reParse (RL.wordDecN n) s ===
             if ok then Just (read s) else Nothing
     , testProperty "random" $ \n ->
-        forAll abDecString $ \t ->
+        Q.forAll abDecString $ \t ->
           let ex = do
                 guard $ n > 0 && length t == n
                 x <- if all (=='0') t
@@ -1025,7 +1029,7 @@ stringNumericTests = testGroup "Text numeric"
                      else parseDecNoLz $ dropWhile (=='0') t
                 guard $ x <= fromIntegral (maxBound :: Word)
                 pure $ fromIntegral x
-          in classify (isJust ex) "ok" $
+          in Q.classify (isJust ex) "ok" $
             RL.reParse (RL.wordDecN n) t === ex
     ]
   , testGroup "wordHexN"
@@ -1039,17 +1043,18 @@ stringNumericTests = testGroup "Text numeric"
       testLPM "(maxBound+1) fail" (RL.wordHexN (length t)) t Nothing
     , testLPM "<29 0, 1 1> ok" (RL.wordHexN 30) (replicate 29 '0' <> "1") (Just 1)
     , testProperty "random hex" $ \n ->
-        forAll (let d = elements hexDigits
-                in frequency [(3, vectorOf n d), (1, listOf d)]) $ \s ->
+        Q.forAll
+          (let d = Q.elements hexDigits
+           in Q.frequency [(3, Q.vectorOf n d), (1, Q.listOf d)]) $ \s ->
           let ok = n > 0
                 && length s == n
                 && (read ("0x" ++ s) :: Integer) < fromIntegral (maxBound :: Word)
           in
-          classify ok "ok" $
+          Q.classify ok "ok" $
             RL.reParse (RL.wordHexN n) s ===
             if ok then Just (read ("0x" ++ s)) else Nothing
     , testProperty "random" $ \n ->
-        forAll pqHexString $ \t ->
+        Q.forAll pqHexString $ \t ->
           let ex = do
                 guard $ n > 0 && length t == n
                 x <- if all (=='0') t
@@ -1057,14 +1062,14 @@ stringNumericTests = testGroup "Text numeric"
                      else parseHexNoLz $ dropWhile (=='0') t
                 guard $ x <= fromIntegral (maxBound :: Word)
                 pure $ fromIntegral x
-          in classify (isJust ex) "ok" $
+          in Q.classify (isJust ex) "ok" $
             RL.reParse (RL.wordHexN n) t === ex
     ]
   ]
 
 decString :: Gen String
 decString = do
-  s <- listOf (elements decDigits)
+  s <- Q.listOf (Q.elements decDigits)
   let s' = dropWhile (=='0') s
   pure $ if null s' then "0" else s'
 
@@ -1073,7 +1078,7 @@ decText = T.pack <$> decString
 
 hexString :: Gen String
 hexString = do
-  s <- listOf (elements hexDigits)
+  s <- Q.listOf (Q.elements hexDigits)
   let s' = dropWhile (=='0') s
   pure $ if null s' then "0" else s'
 
@@ -1087,13 +1092,13 @@ hexDigits :: String
 hexDigits = "0123456789ABCDEFabcdef"
 
 abDecString :: Gen String
-abDecString = listOf (elements ("ab" ++ decDigits))
+abDecString = Q.listOf (Q.elements ("ab" ++ decDigits))
 
 abDecText :: Gen Text
 abDecText = T.pack <$> abDecString
 
 pqHexString :: Gen String
-pqHexString = listOf (elements ("pq" ++ hexDigits))
+pqHexString = Q.listOf (Q.elements ("pq" ++ hexDigits))
 
 pqHexText :: Gen Text
 pqHexText = T.pack <$> pqHexString
@@ -1106,16 +1111,16 @@ showIntDecExtraSign :: Int -> Gen String
 showIntDecExtraSign n = (<> show n) <$> sgn n
   where
     sgn x = case compare 0 x of
-      LT -> elements ["+", ""]
-      EQ -> elements ["-", "+", ""]
+      LT -> Q.elements ["+", ""]
+      EQ -> Q.elements ["-", "+", ""]
       GT -> pure ""
 
 showIntHexExtraSign :: Int -> Gen String
 showIntHexExtraSign n = (<> showHex n) <$> sgn n
   where
     sgn x = case compare 0 x of
-      LT -> elements ["+", ""]
-      EQ -> elements ["-", "+", ""]
+      LT -> Q.elements ["+", ""]
+      EQ -> Q.elements ["-", "+", ""]
       GT -> pure ""
 
 parseInteger :: (String -> Maybe Natural) -> String -> Maybe Integer
@@ -1223,42 +1228,42 @@ combinatorTests = testGroup "Combinators"
     , testPM "manyr (pure ()), aaa, fail" pr "aaa" Nothing
     ]
   , testGroup "atLeast"
-    [ testProperty "random" $ \m (NonNegative l) ->
+    [ testProperty "random" $ \m (Q.NonNegative l) ->
         let t = T.replicate l "a" in
         RT.reParse (RT.atLeast m (RT.char 'a')) t ===
         if m <= l then Just (T.unpack t) else Nothing
     , testPM "bias" (RT.atLeast 2 RT.anyChar <* RT.manyText) "aaaa" (Just "aaaa")
     ]
   , testGroup "atMost"
-    [ testProperty "random" $ \n (NonNegative l) ->
+    [ testProperty "random" $ \n (Q.NonNegative l) ->
         let t = T.replicate l "a" in
         RT.reParse (RT.atMost n (RT.char 'a')) t ===
         if n >= l then Just (T.unpack t) else Nothing
     , testPM "bias" (RT.atMost 2 RT.anyChar <* RT.manyText) "aaaa" (Just "aa")
     ]
   , testGroup "betweenCount"
-    [ testProperty "random" $ \mn (NonNegative l) ->
+    [ testProperty "random" $ \mn (Q.NonNegative l) ->
         let t = T.replicate l "a" in
         RT.reParse (RT.betweenCount mn (RT.char 'a')) t ===
         if inRange l mn then Just (T.unpack t) else Nothing
     , testPM "bias" (RT.betweenCount (2,3) RT.anyChar <* RT.manyText) "aaaa" (Just "aaa")
     ]
   , testGroup "atLeastMin"
-    [ testProperty "random" $ \m (NonNegative l) ->
+    [ testProperty "random" $ \m (Q.NonNegative l) ->
         let t = T.replicate l "a" in
         RT.reParse (RT.atLeastMin m (RT.char 'a')) t ===
         if m <= l then Just (T.unpack t) else Nothing
     , testPM "bias" (RT.atLeastMin 2 RT.anyChar <* RT.manyText) "aaaa" (Just "aa")
     ]
   , testGroup "atMostMin"
-    [ testProperty "random" $ \n (NonNegative l) ->
+    [ testProperty "random" $ \n (Q.NonNegative l) ->
         let t = T.replicate l "a" in
         RT.reParse (RT.atMostMin n (RT.char 'a')) t ===
         if n >= l then Just (T.unpack t) else Nothing
     , testPM "bias" (RT.atMostMin 2 RT.anyChar <* RT.manyText) "aaaa" (Just "")
     ]
   , testGroup "betweenCountMin"
-    [ testProperty "random" $ \mn (NonNegative l) ->
+    [ testProperty "random" $ \mn (Q.NonNegative l) ->
         let t = T.replicate l "a" in
         RT.reParse (RT.betweenCountMin mn (RT.char 'a')) t ===
         if inRange l mn then Just (T.unpack t) else Nothing
@@ -1422,7 +1427,7 @@ testLPM name re t res = testGroup name
   ]
 
 zeroOneString :: Gen String
-zeroOneString = listOf (elements "01")
+zeroOneString = Q.listOf (Q.elements "01")
 
 zeroOneText :: Gen Text
 zeroOneText = T.pack <$> zeroOneString
@@ -1719,15 +1724,15 @@ instance Arbitrary ExprRE where
 
   shrink e = case e of
     EChar _ -> []
-    EFmap c e1 -> [e1] ++ fmap (EFmap c) (Q.shrink e1)
-    EFmap_ c e1 -> [e1] ++ fmap (EFmap_ c) (Q.shrink e1)
+    EFmap c e1 -> [e1] ++ fmap (EFmap c) (shrink e1)
+    EFmap_ c e1 -> [e1] ++ fmap (EFmap_ c) (shrink e1)
     EPure _ -> []
-    ELiftA2 e1 e2 -> [e1, e2] ++ fmap (uncurry ELiftA2) (Q.shrink (e1,e2))
+    ELiftA2 e1 e2 -> [e1, e2] ++ fmap (uncurry ELiftA2) (shrink (e1,e2))
     EEmpty -> []
-    EAlt e1 e2 -> [e1, e2] ++ fmap (uncurry EAlt) (Q.shrink (e1,e2))
-    EFoldGr e1 -> [e1] ++ fmap EFoldGr (Q.shrink e1)
-    EFoldMn e1 -> [e1] ++ fmap EFoldMn (Q.shrink e1)
-    EMany e1 -> [e1] ++ fmap EMany (Q.shrink e1)
+    EAlt e1 e2 -> [e1, e2] ++ fmap (uncurry EAlt) (shrink (e1,e2))
+    EFoldGr e1 -> [e1] ++ fmap EFoldGr (shrink e1)
+    EFoldMn e1 -> [e1] ++ fmap EFoldMn (shrink e1)
+    EMany e1 -> [e1] ++ fmap EMany (shrink e1)
 
 -- Same as Bool but with a nicer showList
 data Bit = B0 | B1
@@ -1854,9 +1859,9 @@ charSetTests = localOption (QuickCheckTests 1000) $ testGroup "CharSet"
         == CS.member c (CS.deleteRange g cs)
     ]
   , testGroup "map"
-    [ testProperty "valid" $ \cs (Fn f) -> validCS (CS.map f cs)
+    [ testProperty "valid" $ \cs (Q.Fn f) -> validCS (CS.map f cs)
     , testProperty "member c . map f = elem c . map f . elems" $
-      \cs c (Fn f) -> CS.member c (CS.map f cs) === elem c (map f (CS.elems cs))
+      \cs c (Q.Fn f) -> CS.member c (CS.map f cs) === elem c (map f (CS.elems cs))
     ]
   , testGroup "not"
     [ testProperty "valid" $ \cs -> validCS (CS.not cs)
@@ -1894,7 +1899,7 @@ charSetTests = localOption (QuickCheckTests 1000) $ testGroup "CharSet"
   ]
 
 validCS :: CS.CharSet -> Property
-validCS cs = counterexample (show cs) $ CS.valid cs
+validCS cs = Q.counterexample (show cs) $ CS.valid cs
 
 -----------------
 -- Common utils
@@ -1903,7 +1908,7 @@ validCS cs = counterexample (show cs) $ CS.valid cs
 data T = TA | TB | TC deriving Show
 
 instance Arbitrary T where
-  arbitrary = elements [TA,TB,TC]
+  arbitrary = Q.elements [TA,TB,TC]
 
 data Chain a
   = One a
@@ -1919,9 +1924,10 @@ testLaws (Laws class_ tests) =
   testGroup class_ (map (uncurry testProperty) tests)
 
 instance Arbitrary a => Arbitrary (RT.Many a) where
-  arbitrary = frequency [ (1, RT.Repeat <$> arbitrary)
-                        , (3, RT.Finite <$> arbitrary)
-                        ]
+  arbitrary = Q.frequency
+    [ (1, RT.Repeat <$> arbitrary)
+    , (3, RT.Finite <$> arbitrary)
+    ]
 
 instance Arbitrary CS.CharSet where
   arbitrary = CS.fromList <$> arbitrary
