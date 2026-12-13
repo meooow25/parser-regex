@@ -18,6 +18,7 @@ import Numeric.Natural (Natural)
 import Data.Text (Text)
 import qualified Data.Text as T
 
+import qualified Test.QuickCheck as Q
 import Test.Tasty (TestTree, defaultMain, localOption, testGroup)
 import Test.Tasty.HUnit ((@?=), testCase, assertBool, assertFailure)
 import Test.Tasty.QuickCheck
@@ -43,6 +44,7 @@ main = defaultMain $ localOption (QuickCheckTests 5000) $ testGroup "Tests"
     , listCombinatorTests
     , stringOpTests
     ]
+  , lawsTests
   , testGroup "Regex.Base"
     [ earlyFailureTests
     ]
@@ -1556,6 +1558,189 @@ stringOpTests = testGroup "String operations"
     , testCase "abc xyz ab" $ RL.replaceAll ("xyz" <$ RL.list "abc") "ab" @?= "ab"
     ]
   ]
+
+------------
+-- RE laws
+------------
+
+lawsTests :: TestTree
+lawsTests = testGroup "RE laws"
+  [
+  -- Functor laws
+  -- https://hackage-content.haskell.org/package/base-4.22.1.0/docs/Control-Monad.html#t:Functor
+    testProperty "fmap id a = a" functorIdentity
+  , testProperty "fmap (f . g) a = fmap g (fmap g a)" functorComposition
+  , testProperty "b <$ a = fmap (const b) a" functorConst
+
+  -- Applicative laws
+  -- https://hackage-content.haskell.org/package/base-4.22.1.0/docs/Control-Applicative.html#t:Applicative
+  , testProperty "pure id <*> a = a" applicativeIdentity
+  , testProperty "pure (.) <*> a <*> b <*> c = a <*> (b <*> c)"
+      applicativeComposition
+  , testProperty "pure f <*> pure x = pure (f x)" applicativeHomomorphism
+  , testProperty "a <*> pure b = pure ($ b) <*> a" applicativeInterchange
+
+  , testProperty "a <|> (b <|> c) = (a <|> b) <|> c" alternativeAssociativity
+  , testProperty "empty <*> a = empty" applicativeLeftZero
+  , testProperty "a <*> empty = empty" applicativeRightZero
+  , testProperty "(a <|> b) <*> c = a <*> c <|> b <*> c"
+      applicativeAlternativeRightDistributive
+  ]
+
+functorIdentity :: ExprRE -> [Bit] -> Property
+functorIdentity ea = (fmap id a) `eqRE` a
+  where
+    a = exprToRE ea
+
+functorComposition :: ExprRE -> [Bit] -> Property
+functorComposition ea = (fmap (f . g) a) `eqRE` (fmap f (fmap g a))
+  where
+    f = ("f" ++)
+    g = ("g" ++)
+    a = exprToRE ea
+
+functorConst :: ExprRE -> [Bit] -> Property
+functorConst ea = ("b" <$ a) `eqRE` (fmap (const "b") a :: RL.RE Bit String)
+  where
+    a = exprToRE ea
+
+applicativeIdentity :: ExprRE -> [Bit] -> Property
+applicativeIdentity ea = (pure id <*> a) `eqRE` a
+  where
+    a = exprToRE ea
+
+applicativeComposition :: ExprRE -> ExprRE -> ExprRE -> [Bit] -> Property
+applicativeComposition ea eb ec =
+  (pure (.) <*> a <*> b <*> c) `eqRE` (a <*> (b <*> c))
+  where
+    a = (++) <$> exprToRE ea
+    b = (++) <$> exprToRE eb
+    c = exprToRE ec
+
+applicativeHomomorphism :: String -> [Bit] -> Property
+applicativeHomomorphism x = (pure f <*> pure x) `eqRE` (pure (f x))
+  where
+    f = ("f" ++)
+
+applicativeInterchange :: ExprRE -> [Bit] -> Property
+applicativeInterchange ea = (a <*> pure "b") `eqRE` (pure ($ "b") <*> a)
+  where
+    a = (++) <$> exprToRE ea
+
+alternativeAssociativity :: ExprRE -> ExprRE -> ExprRE -> [Bit] -> Property
+alternativeAssociativity ea eb ec =
+  (a <|> (b <|> c)) `eqRE` ((a <|> b) <|> c)
+  where
+    a = exprToRE ea
+    b = exprToRE eb
+    c = exprToRE ec
+
+applicativeLeftZero :: ExprRE -> [Bit] -> Property
+applicativeLeftZero ea = (empty <*> a) `eqRE` (empty :: RL.RE Bit ())
+  where
+    a = exprToRE ea
+
+applicativeRightZero :: ExprRE -> [Bit] -> Property
+applicativeRightZero ea = (a <*> empty) `eqRE` (empty :: RL.RE Bit ())
+  where
+    a = (\_ _ -> ()) <$> exprToRE ea
+
+applicativeAlternativeRightDistributive
+  :: ExprRE -> ExprRE -> ExprRE -> [Bit] -> Property
+applicativeAlternativeRightDistributive ea eb ec =
+  ((a <|> b) <*> c) `eqRE` (a <*> c <|> b <*> c)
+  where
+    a = (++) <$> exprToRE ea
+    b = (++) <$> exprToRE eb
+    c = exprToRE ec
+
+-- Using a binary alphabet for a greater chance of successful parses
+eqRE :: (Eq a, Show a) => RL.RE Bit a -> RL.RE Bit a -> [Bit] -> Property
+eqRE lhs rhs input =
+  Q.classify (isJust lres) "successful parse" $
+    lres === rres
+  where
+    lres = RL.reParse lhs input
+    rres = RL.reParse rhs input
+
+-- A matching constructor for every constructor in RE
+data ExprRE
+  = EChar !Bit
+  | EFmap !Char !ExprRE
+  | EFmap_ !Char !ExprRE
+  | EPure !Char
+  | ELiftA2 !ExprRE !ExprRE
+  | EEmpty
+  | EAlt !ExprRE !ExprRE
+  | EFoldGr !ExprRE
+  | EFoldMn !ExprRE
+  | EMany !ExprRE
+  deriving Show
+
+exprToRE :: ExprRE -> RL.RE Bit String
+exprToRE e = case e of
+  EChar b -> show b <$ RL.single b
+  EFmap c e1 -> (c:) <$> exprToRE e1
+  EFmap_ c e1 -> [c] <$ exprToRE e1
+  EPure c -> pure [c]
+  ELiftA2 e1 e2 -> Ap.liftA2 (++) (exprToRE e1) (exprToRE e2)
+  EEmpty -> empty
+  EAlt e1 e2 -> exprToRE e1 <|> exprToRE e2
+  EFoldGr e1 -> concat . reverse <$> RL.foldlMany (flip (:)) [] (exprToRE e1)
+  EFoldMn e1 -> concat . reverse <$> RL.foldlManyMin (flip (:)) [] (exprToRE e1)
+  EMany e1 ->
+    let f (RL.Repeat x) = "rep" ++ x
+        f (RL.Finite xs) = concat xs
+    in f <$> RL.manyr (exprToRE e1)
+
+instance Arbitrary ExprRE where
+  arbitrary = Q.sized go
+    where
+      go n
+        | n <= 0 = Q.oneof terminal
+        | otherwise = Q.oneof $ terminal ++ recursive n
+      terminal =
+        [ EChar <$> arbitrary
+        , EPure <$> az
+        , pure EEmpty
+        ]
+      recursive n =
+        [ Ap.liftA2 EFmap az (go (n-1))
+        , Ap.liftA2 EFmap_ az (go (n-1))
+        , Ap.liftA2 ELiftA2 (go halfn) (go halfn)
+        , Ap.liftA2 EAlt (go halfn) (go halfn)
+        , EFoldGr <$> go (n-1)
+        , EFoldMn <$> go (n-1)
+        , EMany <$> go (n-1)
+        ]
+        where
+          halfn = n `div` 2
+      az = Q.elements ['a'..'z']
+
+  shrink e = case e of
+    EChar _ -> []
+    EFmap c e1 -> [e1] ++ fmap (EFmap c) (Q.shrink e1)
+    EFmap_ c e1 -> [e1] ++ fmap (EFmap_ c) (Q.shrink e1)
+    EPure _ -> []
+    ELiftA2 e1 e2 -> [e1, e2] ++ fmap (uncurry ELiftA2) (Q.shrink (e1,e2))
+    EEmpty -> []
+    EAlt e1 e2 -> [e1, e2] ++ fmap (uncurry EAlt) (Q.shrink (e1,e2))
+    EFoldGr e1 -> [e1] ++ fmap EFoldGr (Q.shrink e1)
+    EFoldMn e1 -> [e1] ++ fmap EFoldMn (Q.shrink e1)
+    EMany e1 -> [e1] ++ fmap EMany (Q.shrink e1)
+
+-- Same as Bool but with a nicer showList
+data Bit = B0 | B1
+  deriving Eq
+
+instance Show Bit where
+  show B0 = "0"
+  show B1 = "1"
+  showList = shows . concatMap show
+
+instance Arbitrary Bit where
+  arbitrary = Q.elements [B0,B1]
+  shrink _ = []
 
 ---------
 -- Base
